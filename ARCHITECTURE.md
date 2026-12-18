@@ -21,7 +21,14 @@ The renderer loads bundled resources under a Content Security Policy. It runs wi
 
 ## Storage
 
-The app opens `quick-desk.sqlite` under Electron’s `userData` directory. It supports a `QUICK_DESK_DATA_DIR` override for development and testing. It has no account, server, or sync service.
+Quick Desk stores tasks, notes, links, reminders, and preferences in a local SQLite database under Electron’s `userData` directory. Both default paths are inside your user Library, outside `~/Documents`.
+
+| How you run Quick Desk | Database path |
+| --- | --- |
+| Packaged Mac app | `~/Library/Application Support/Quick Desk/quick-desk.sqlite` |
+| Development with `npm start` | `~/Library/Application Support/quick-desk/quick-desk.sqlite` |
+
+Set `QUICK_DESK_DATA_DIR` to use a different directory. Quick Desk stores the same `quick-desk.sqlite` file there. To back up your data or move it to another Mac, quit Quick Desk before copying the file. For a transfer, quit the destination copy as well and back up any existing database before replacing it.
 
 | Table | Contents |
 | --- | --- |
