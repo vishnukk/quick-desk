@@ -1,0 +1,20 @@
+{
+  "name": "quick-desk",
+  "version": "1.0.2",
+  "description": "A menu bar home for tasks, quick notes, and links",
+  "main": "dist/src/main.js",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "package:mac": "npm run build && electron-packager . 'Quick Desk' --platform=darwin --app-bundle-id=com.quickdesk.desktop --app-copyright='Copyright (c) 2026 Vishnu Kuttan' --extend-info=ui/AppInfo.plist --icon=ui/QuickDesk.icns --out=release --ignore='^/(src|test|docs|release|dist/test|tsconfig.json)(/|$)'"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@types/node": "^24.19.5",
+    "electron": "^45.8.2",
+    "typescript": "^7.1.2"
+  },
+  "license": "MIT"
+}

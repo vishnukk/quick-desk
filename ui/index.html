@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quick Desk</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="../dist/src/renderer.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span aria-hidden="true">✓</span><h1>Quick Desk</h1></div>
+    <div class="header-actions">
+      <button id="search-toggle" class="icon" aria-label="Search" title="Search (⌘F)"><span class="magnifier"></span></button>
+      <button id="settings" class="icon" aria-label="Settings" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <div id="search-bar" hidden>
+    <input id="search" type="search" placeholder="Search tasks, notes, and links…" aria-label="Search tasks, notes, and links">
+  </div>
+
+  <form id="capture">
+    <textarea id="capture-text" rows="2" maxlength="32000" placeholder="Add a task or paste a link…" aria-label="Quick capture"></textarea>
+    <div class="capture-footer">
+      <select id="capture-kind" aria-label="Entry type">
+        <option value="auto">Auto</option>
+        <option value="task">To-do</option>
+        <option value="note">Note</option>
+        <option value="link">Link</option>
+      </select>
+      <div class="capture-actions">
+        <span class="hint">⇧↵ new line</span>
+        <button class="primary" type="submit">Add <span aria-hidden="true">↵</span></button>
+      </div>
+    </div>
+  </form>
+
+  <main id="lists">
+    <section aria-labelledby="tasks-title">
+      <div class="section-heading"><h2 id="tasks-title">To-dos</h2><span id="task-count"></span></div>
+      <ul id="tasks" class="entries"></ul>
+      <details id="completed">
+        <summary id="completed-title">Completed</summary>
+        <ul id="completed-list" class="entries"></ul>
+      </details>
+    </section>
+
+    <section aria-labelledby="notes-title">
+      <div class="section-heading">
+        <h2 id="notes-title">Notes &amp; links</h2>
+        <button id="add-note" class="text-button" type="button">+ Note</button>
+      </div>
+      <ul id="notes" class="entries"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <div id="notification-error" hidden>Check Quick Desk in System Settings → Notifications.</div>
+    <div class="status-line">
+      <span id="status" role="status"></span>
+      <div id="status-actions"></div>
+    </div>
+    <span id="shortcut" class="hint"></span>
+  </footer>
+
+  <dialog id="sheet">
+    <section class="sheet-inner">
+      <header class="sheet-header">
+        <h2 id="sheet-title"></h2>
+        <button id="close-sheet" class="icon" aria-label="Close" title="Close">×</button>
+      </header>
+      <div id="sheet-content"></div>
+      <div id="sheet-error" role="alert"></div>
+    </section>
+  </dialog>
+  <div class="resize-grip" data-resize-edge="left" aria-hidden="true"></div>
+  <div class="resize-grip" data-resize-edge="right" aria-hidden="true"></div>
+  <div class="resize-grip" data-resize-edge="bottom" aria-hidden="true"></div>
+  <div class="resize-grip" data-resize-edge="bottom-left" aria-hidden="true"></div>
+  <div class="resize-grip" data-resize-edge="bottom-right" aria-hidden="true"></div>
+</body>
+</html>
