@@ -309,3 +309,72 @@ textarea.sheet-input { resize: vertical; min-height: 66px; }
 }
 
 #shortcut { padding-right: 12px; }
+
+.capture-options {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+#capture-group { max-width: 145px; text-overflow: ellipsis; }
+
+.workspace {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+  padding-top: 12px;
+}
+
+.sidebar {
+  flex: 0 0 96px;
+  padding-right: 6px;
+  border-right: 1px solid var(--border);
+}
+
+#entry-tabs { display: grid; gap: 4px; }
+#entry-tabs button {
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+}
+#entry-tabs button:hover { background: var(--hover); }
+#entry-tabs button[aria-selected="true"] { background: var(--soft); color: var(--accent); }
+
+#lists { min-width: 0; }
+#lists .section-heading { margin-top: 4px; }
+.task-group + .task-group { margin-top: 12px; }
+.group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 8px 1px 4px;
+}
+.group-heading h3 { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+.group-heading button { white-space: nowrap; }
+.delete-action:hover { color: var(--danger); }
+.confirmation-copy { overflow-wrap: anywhere; }
+.confirmation-actions { margin-top: 10px; justify-content: flex-end; }
+.danger-button {
+  padding: 5px 10px;
+  border: 1px solid var(--danger);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--danger);
+  font-weight: 600;
+}
+.danger-button:hover { background: var(--hover); }
+
+@media (max-width: 430px) {
+  .sidebar { flex-basis: 75px; }
+  .workspace { gap: 7px; }
+  .capture-actions .hint { display: none; }
+  .entry { gap: 4px; padding-inline: 6px; }
+  .entry-action { padding-inline: 3px; }
+}

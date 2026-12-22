@@ -24,12 +24,15 @@
   <form id="capture">
     <textarea id="capture-text" rows="2" maxlength="32000" placeholder="Add a task or paste a link…" aria-label="Quick capture"></textarea>
     <div class="capture-footer">
-      <select id="capture-kind" aria-label="Entry type">
-        <option value="auto">Auto</option>
-        <option value="task">To-do</option>
-        <option value="note">Note</option>
-        <option value="link">Link</option>
-      </select>
+      <div class="capture-options">
+        <select id="capture-kind" aria-label="Entry type">
+          <option value="auto">Auto</option>
+          <option value="task">To-do</option>
+          <option value="note">Note</option>
+          <option value="link">Link</option>
+        </select>
+        <select id="capture-group" aria-label="Group"></select>
+      </div>
       <div class="capture-actions">
         <span class="hint">⇧↵ new line</span>
         <button class="primary" type="submit">Add <span aria-hidden="true">↵</span></button>
@@ -37,24 +40,27 @@
     </div>
   </form>
 
-  <main id="lists">
-    <section aria-labelledby="tasks-title">
-      <div class="section-heading"><h2 id="tasks-title">To-dos</h2><span id="task-count"></span></div>
-      <ul id="tasks" class="entries"></ul>
-      <details id="completed">
-        <summary id="completed-title">Completed</summary>
-        <ul id="completed-list" class="entries"></ul>
-      </details>
-    </section>
-
-    <section aria-labelledby="notes-title">
-      <div class="section-heading">
-        <h2 id="notes-title">Notes &amp; links</h2>
-        <button id="add-note" class="text-button" type="button">+ Note</button>
+  <div class="workspace">
+    <nav class="sidebar" aria-label="Entries">
+      <div id="entry-tabs" role="tablist" aria-label="Entry type" aria-orientation="vertical">
+        <button id="tab-tasks" type="button" role="tab" aria-controls="panel-tasks" aria-selected="true">To-dos</button>
+        <button id="tab-notes" type="button" role="tab" aria-controls="panel-notes" aria-selected="false" tabindex="-1">Notes &amp; Links</button>
       </div>
-      <ul id="notes" class="entries"></ul>
-    </section>
-  </main>
+    </nav>
+    <main id="lists">
+      <section id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabindex="0">
+        <div class="section-heading"><h2>To-dos</h2><span id="task-count"></span></div>
+        <div id="task-groups"></div>
+      </section>
+      <section id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0" hidden>
+        <div class="section-heading">
+          <h2>Notes &amp; links</h2>
+          <button id="add-note" class="text-button" type="button">+ Note</button>
+        </div>
+        <ul id="notes" class="entries"></ul>
+      </section>
+    </main>
+  </div>
 
   <footer>
     <div id="notification-error" hidden>Check Quick Desk in System Settings → Notifications.</div>
@@ -65,7 +71,7 @@
     <span id="shortcut" class="hint"></span>
   </footer>
 
-  <dialog id="sheet">
+  <dialog id="sheet" aria-labelledby="sheet-title">
     <section class="sheet-inner">
       <header class="sheet-header">
         <h2 id="sheet-title"></h2>

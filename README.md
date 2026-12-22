@@ -3,6 +3,9 @@
 Quick Desk is a macOS menu bar app for to-dos, quick notes, links, and reminders. Click the circled checkmark in the menu bar or press **Shift–Command–Space** to open the panel. You can change the shortcut in Settings.
 
 - Type a to-do and press Return. Paste an HTTP or HTTPS URL to save a link. Choose **Note** for a short snippet, or press Shift–Return to enter multiple lines.
+- Use **To-dos** and **Notes & Links** in the left sidebar to switch lists.
+- Use the **Group** dropdown beside **Auto** to choose or create a group. Existing to-dos can be moved from their edit dialog. Completed to-dos stay under their group heading, and existing items start ungrouped.
+- Use **Delete** on a row to remove a to-do, note, or link. **Delete group** confirms before removing the group and all its open and completed to-dos.
 - Click a to-do title to edit it or add running notes. Click its checkbox to complete it. Use **Add note** or **Undo** immediately, or add a completion note later from **Completed**.
 - Click a task’s bell to set or clear a reminder. Completing or deleting the task cancels its reminder. Reminders run while Quick Desk is in the menu bar, even with the panel closed. If you quit, overdue reminders are checked the next time you launch the app.
 - Pin or copy notes and links. Press **Command–F** to search entries, including completed tasks and their notes.

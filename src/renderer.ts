@@ -2,6 +2,8 @@
   type DeskApi = import('./api').DeskApi
   type Entry = import('./store').Entry
   type EntryPatch = import('./store').EntryPatch
+  type TaskGroup = import('./store').TaskGroup
+  type Tab = 'tasks' | 'notes'
   type Kind = import('./store').Kind
   type ResizeEdge = import('./panel-resize').ResizeEdge
 
@@ -13,14 +15,18 @@
   const search = byId<HTMLInputElement>('search')
   const sheet = byId<HTMLDialogElement>('sheet')
   const sheetContent = byId('sheet-content')
-  const completed = byId<HTMLDetailsElement>('completed')
+  const captureGroup = byId<HTMLSelectElement>('capture-group')
   const status = byId('status')
   const statusActions = byId('status-actions')
-  const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
   const shortDateTime = new Intl.DateTimeFormat(undefined, {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
   })
   let entries: Entry[] = []
+  let groups: TaskGroup[] = []
+  let activeTab: Tab = 'tasks'
+  let selectedGroup = ''
+  const expandedCompleted = new Set<string>()
+  const createGroupOption = 'create-group'
   let statusTimer: number | undefined
 
   function node<K extends keyof HTMLElementTagNameMap>(tag: K, css = '', text = '') {
@@ -68,7 +74,7 @@
     return sheetContent
   }
 
-  function field(label: string, control: HTMLInputElement | HTMLTextAreaElement) {
+  function field(label: string, control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) {
     const wrapper = node('label', 'field', label)
     control.className = 'sheet-input'
     wrapper.append(control)
@@ -90,7 +96,11 @@
   }
 
   async function refresh(): Promise<void> {
-    entries = await api.list()
+    const [nextEntries, nextGroups] = await Promise.all([api.list(), api.listGroups()])
+    entries = nextEntries
+    groups = nextGroups
+    if (!groups.some(group => group.id === selectedGroup)) selectedGroup = ''
+    fillGroupOptions(captureGroup, selectedGroup)
     render()
   }
 
@@ -108,26 +118,22 @@
     const details = multiline(entry.details)
     const completionNote = multiline(entry.completionNote)
     const actions = node('div', 'sheet-actions')
-    const remove = button('Delete', 'ghost danger', () => {
-      if (remove.textContent !== 'Delete item?') {
-        remove.textContent = 'Delete item?'
-        return
-      }
-      return api.remove(entry.id).then(async () => {
-        sheet.close()
-        await refresh()
-        showStatus('Item deleted')
-      })
-    })
-    actions.append(remove, submitButton('Save'))
+    actions.append(button('Delete', 'ghost danger', () => removeEntry(entry)), submitButton('Save'))
     form.append(field(isTask ? 'Task' : entry.kind === 'link' ? 'URL' : 'Note', body))
-    if (isTask) form.append(field('Task notes', details))
+    const editGroup = node('select')
+    if (isTask) {
+      fillGroupOptions(editGroup, entry.groupId ?? '', false)
+      form.append(field('Group', editGroup), field('Task notes', details))
+    }
     if (isTask && isDone) form.append(field('Completion note', completionNote))
     form.append(actions)
     form.addEventListener('submit', async event => {
       event.preventDefault()
       try {
-        await save(entry.id, { body: body.value, details: details.value, completionNote: completionNote.value })
+        await save(entry.id, {
+          body: body.value, details: details.value, completionNote: completionNote.value,
+          groupId: isTask ? editGroup.value || null : undefined
+        })
         sheet.close()
         showStatus('Changes saved')
       } catch (error) {
@@ -137,6 +143,86 @@
     content.append(form)
     if (focusCompletionNote && isDone) completionNote.focus()
     else body.focus()
+  }
+
+  function confirmRemoval(title: string, message: string, action: () => Promise<void>, onCancel?: () => void): void {
+    const content = showSheet(title)
+    const actions = node('div', 'sheet-actions confirmation-actions')
+    const cancel = button('Cancel', 'ghost', onCancel ?? (() => sheet.close()))
+    const remove = button('Delete', 'danger-button', async () => {
+      remove.disabled = true
+      try {
+        await action()
+      } finally {
+        remove.disabled = false
+      }
+    })
+    actions.append(cancel, remove)
+    content.append(node('p', 'confirmation-copy', message), actions)
+    cancel.focus()
+  }
+
+  function removeEntry(entry: Entry): void {
+    const label = { task: 'to-do', note: 'note', link: 'link' }[entry.kind]
+    confirmRemoval('Delete ' + label + '?', 'This will permanently delete this ' + label + '.', async () => {
+      await api.remove(entry.id)
+      sheet.close()
+      await refresh()
+      showStatus('Item deleted')
+    }, sheet.open ? () => edit(entry) : undefined)
+  }
+
+  function removeGroup(group: TaskGroup): void {
+    const count = entries.filter(entry => entry.groupId === group.id).length
+    const consequence = count === 0 ? 'This will permanently delete the empty group.'
+      : 'This will permanently delete the group and its ' + count + (count === 1 ? ' to-do.' : ' to-dos.')
+    confirmRemoval('Delete “' + group.name + '”?', consequence, async () => {
+      await api.removeGroup(group.id)
+      expandedCompleted.delete(group.id)
+      sheet.close()
+      await refresh()
+      showStatus('Group deleted')
+    })
+  }
+
+  function fillGroupOptions(select: HTMLSelectElement, value: string, allowCreate = true): void {
+    const option = (label: string, key: string) => {
+      const element = node('option', '', label)
+      element.value = key
+      return element
+    }
+    select.replaceChildren(option(allowCreate ? 'Group' : 'Ungrouped', ''), ...groups.map(group => option(group.name, group.id)))
+    if (allowCreate) select.append(option('Create new group…', createGroupOption))
+    select.value = value
+  }
+
+  function createGroup(): void {
+    const content = showSheet('Create new group')
+    const form = node('form', 'sheet-form')
+    const name = node('input')
+    name.required = true
+    name.maxLength = 80
+    const actions = node('div', 'sheet-actions confirmation-actions')
+    actions.append(button('Cancel', 'ghost', () => sheet.close()), submitButton('Create group'))
+    form.append(field('Group name', name), actions)
+    form.addEventListener('submit', async event => {
+      event.preventDefault()
+      const submit = actions.querySelector<HTMLButtonElement>('button[type="submit"]')!
+      if (submit.disabled) return
+      submit.disabled = true
+      try {
+        selectedGroup = (await api.createGroup(name.value)).id
+        sheet.close()
+        await refresh()
+        capture.focus()
+      } catch (error) {
+        displayError(error)
+      } finally {
+        submit.disabled = false
+      }
+    })
+    content.append(form)
+    name.focus()
   }
 
   function dateInputValue(timestamp: number): string {
@@ -252,31 +338,113 @@
       }))
       if (entry.kind === 'link') row.append(button('Open ↗', 'entry-action', () => api.openLink(entry.id), 'Open link'))
     }
+    row.append(button('Delete', 'entry-action delete-action', () => removeEntry(entry),
+      'Delete ' + (task ? 'to-do' : entry.kind)))
     return row
   }
 
-  function fill(id: string, values: Entry[], empty?: string): void {
-    const list = byId(id)
+  function fill(list: HTMLElement, values: Entry[], empty?: string): void {
     list.replaceChildren(...values.map(makeRow))
     if (!values.length && empty) list.append(node('li', 'empty', empty))
   }
 
+  function taskSection(group: TaskGroup | null, tasks: Entry[], searching: boolean): HTMLElement {
+    const section = node('section', 'task-group')
+    const key = group?.id ?? ''
+    const heading = node('div', 'group-heading')
+    heading.append(node('h3', '', group?.name ?? 'Ungrouped'))
+    if (group) heading.append(button('Delete group', 'text-button delete-action', () => removeGroup(group)))
+    section.append(heading)
+    const open = tasks.filter(task => task.completedAt === null)
+    const done = tasks.filter(task => task.completedAt !== null)
+    const list = node('ul', 'entries')
+    fill(list, open, 'No open to-dos.')
+    section.append(list)
+    if (done.length) {
+      const completed = node('details')
+      completed.open = searching || expandedCompleted.has(key)
+      completed.addEventListener('toggle', () => {
+        if (searching) return
+        if (completed.open) expandedCompleted.add(key)
+        else expandedCompleted.delete(key)
+      })
+      const completedList = node('ul', 'entries')
+      fill(completedList, done)
+      completed.append(node('summary', '', 'Completed (' + done.length + ')'), completedList)
+      section.append(completed)
+    }
+    return section
+  }
+
   function render(): void {
     const query = search.value.trim().toLowerCase()
-    const match = entries.filter(entry =>
+    const matches = (entry: Entry) =>
       [entry.body, entry.details, entry.completionNote].some(value => value.toLowerCase().includes(query))
-    )
-    const tasks = match.filter(entry => entry.kind === 'task' && entry.completedAt === null)
-    const done = match.filter(entry => entry.kind === 'task' && entry.completedAt !== null)
-    const notes = match.filter(entry => entry.kind !== 'task')
-    byId('task-count').textContent = tasks.length ? String(tasks.length) : ''
-    byId('completed-title').textContent = 'Completed (' + done.length + ')'
-    completed.hidden = done.length === 0
-    if (query && done.length) completed.open = true
-    fill('tasks', tasks, query ? 'No matching open to-dos.' : 'No open to-dos.')
-    fill('completed-list', done)
-    fill('notes', notes, query ? 'No matching notes or links.' : 'Saved notes and links appear here.')
+    const tasks = entries.filter(entry => entry.kind === 'task')
+    const ungrouped = tasks.filter(task => task.groupId === null && matches(task))
+    const groupSections = []
+    if (ungrouped.length) groupSections.push(taskSection(null, ungrouped, Boolean(query)))
+    for (const group of groups) {
+      const nameMatches = group.name.toLowerCase().includes(query)
+      const members = tasks.filter(task => task.groupId === group.id && (nameMatches || matches(task)))
+      if (members.length || nameMatches) groupSections.push(taskSection(group, members, Boolean(query)))
+    }
+    byId('task-groups').replaceChildren(...groupSections)
+    if (!groupSections.length) {
+      byId('task-groups').append(node('p', 'empty entries', query ? 'No matching to-dos.' : 'No to-dos yet.'))
+    }
+    const visibleOpen = tasks.filter(task => task.completedAt === null &&
+      (matches(task) || groups.some(group => group.id === task.groupId && group.name.toLowerCase().includes(query))))
+    byId('task-count').textContent = visibleOpen.length ? String(visibleOpen.length) : ''
+    const notes = entries.filter(entry => entry.kind !== 'task' && matches(entry))
+    fill(byId('notes'), notes, query ? 'No matching notes or links.' : 'Saved notes and links appear here.')
   }
+
+  function updateCapture(): void {
+    const placeholders: Record<string, string> = {
+      auto: 'Add a task or paste a link…',
+      task: 'What do you need to do?',
+      note: 'Write or paste a quick note…',
+      link: 'Paste a link…'
+    }
+    capture.placeholder = placeholders[captureKind.value]
+    captureGroup.hidden = activeTab !== 'tasks'
+    captureGroup.disabled = captureKind.value === 'note' || captureKind.value === 'link'
+  }
+
+  function selectTab(tab: Tab, focus = false): void {
+    if (activeTab !== tab) {
+      activeTab = tab
+      captureKind.value = tab === 'notes' ? 'note' : 'auto'
+    }
+    for (const name of ['tasks', 'notes']) {
+      const control = byId('tab-' + name)
+      control.setAttribute('aria-selected', String(name === tab))
+      control.tabIndex = name === tab ? 0 : -1
+      byId('panel-' + name).hidden = name !== tab
+    }
+    updateCapture()
+    if (focus) byId('tab-' + tab).focus()
+  }
+
+  byId('tab-tasks').addEventListener('click', () => selectTab('tasks'))
+  byId('tab-notes').addEventListener('click', () => selectTab('notes'))
+  byId('entry-tabs').addEventListener('keydown', event => {
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    if (event.key === 'Home') selectTab('tasks', true)
+    else if (event.key === 'End') selectTab('notes', true)
+    else selectTab(activeTab === 'tasks' ? 'notes' : 'tasks', true)
+  })
+  captureGroup.addEventListener('change', () => {
+    if (captureGroup.value === createGroupOption) {
+      captureGroup.value = selectedGroup
+      createGroup()
+    } else {
+      selectedGroup = captureGroup.value
+      capture.focus()
+    }
+  })
 
   let capturing = false
   captureForm.addEventListener('submit', async event => {
@@ -286,10 +454,11 @@
     const value = capture.value
     const kind = captureKind.value === 'auto' ? undefined : captureKind.value as Kind
     try {
-      const entry = await api.capture(value, kind)
+      const entry = await api.capture(value, kind, activeTab === 'tasks' ? selectedGroup || null : null)
       if (capture.value === value) capture.value = ''
-      captureKind.value = 'auto'
-      capture.placeholder = 'Add a task or paste a link…'
+      selectTab(entry.kind === 'task' ? 'tasks' : 'notes')
+      captureKind.value = activeTab === 'tasks' ? 'auto' : 'note'
+      updateCapture()
       await refresh()
       showStatus({ task: 'To-do added', note: 'Note saved', link: 'Link saved' }[entry.kind])
     } catch (error) {
@@ -307,13 +476,7 @@
     }
   })
   captureKind.addEventListener('change', () => {
-    const placeholders: Record<string, string> = {
-      auto: 'Add a task or paste a link…',
-      task: 'What do you need to do?',
-      note: 'Write or paste a quick note…',
-      link: 'Paste a link…'
-    }
-    capture.placeholder = placeholders[captureKind.value]
+    updateCapture()
     capture.focus()
   })
 
@@ -446,12 +609,16 @@
     }
     void refresh().then(() => {
       const entry = entries.find(item => item.id === id)
-      if (entry) edit(entry)
+      if (entry) {
+        selectTab(entry.kind === 'task' ? 'tasks' : 'notes')
+        edit(entry)
+      }
     }).catch(displayError)
   })
   api.onChange(() => { void refresh().catch(displayError) })
   api.onNotificationError(() => { byId('notification-error').hidden = false })
 
+  selectTab('tasks')
   void refresh().catch(displayError)
   void api.settings().then(settings => {
     byId('shortcut').textContent = settings.shortcutLabel ? settings.shortcutLabel + '  Open Quick Desk' : ''

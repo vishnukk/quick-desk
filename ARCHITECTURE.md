@@ -6,7 +6,7 @@ Quick Desk runs as a single Electron app with a background main process and one 
 | --- | --- |
 | `src/main.ts` | Starts Electron, opens the SQLite database, anchors the window below the menu bar, registers shortcuts, routes app actions, and delivers desktop notifications. |
 | `src/api.ts`, `src/preload.ts` | Define and expose the typed `window.desk` interface. The bridge forwards specific UI operations between the renderer and the main process. |
-| `src/renderer.ts` | Handles capture, editing, completion, search, settings, and resize drag gestures. |
+| `src/renderer.ts` | Handles capture, editing, completion, grouping, tab navigation, search, settings, and resize drag gestures. |
 | `ui/index.html`, `ui/style.css` | Define the panel, including the task and capture controls, light and dark themes, and resize grips. |
 | `src/store.ts` | Uses Node’s built-in `node:sqlite` module for storage, validation, and reminder state. Uses bound parameters for database writes. |
 | `src/panel-resize.ts` | Calculates bounds for side, bottom, and corner drags, including minimum sizing and display limits. |
@@ -32,8 +32,11 @@ Set `QUICK_DESK_DATA_DIR` to use a different directory. Quick Desk stores the sa
 
 | Table | Contents |
 | --- | --- |
-| `entries` | A UUID, kind (`task`, `note`, or `link`), text, task details, pin state, and creation time. Tasks also have completion and reminder state. |
+| `entries` | A UUID, kind (`task`, `note`, or `link`), text, task details, pin state, and creation time. Tasks also have optional group membership and completion and reminder state. |
+| `task_groups` | A UUID and a unique group name. |
 | `preferences` | Key-value settings for the global shortcut and the panel size. |
+
+Existing databases gain a nullable group ID, so earlier to-dos appear as ungrouped. After user confirmation, deleting a group cascades to all its tasks in a SQLite transaction. The main process then dismisses any active notifications for those tasks.
 
 Times are stored as Unix epoch milliseconds and formatted in the Mac’s local time zone. Task notes and completion notes are separate fields. Search matches the text and notes in the entries already loaded in the app. Completing a task sets its completion timestamp and clears its active reminder. Reopening retains the completion note and lets you set a fresh reminder.
 

@@ -3,7 +3,10 @@ import type { DeskApi } from './api'
 
 const api: DeskApi = {
   list: () => ipcRenderer.invoke('desk:list'),
-  capture: (body, kind) => ipcRenderer.invoke('desk:capture', body, kind),
+  listGroups: () => ipcRenderer.invoke('desk:groups'),
+  createGroup: name => ipcRenderer.invoke('desk:createGroup', name),
+  removeGroup: id => ipcRenderer.invoke('desk:removeGroup', id),
+  capture: (body, kind, groupId) => ipcRenderer.invoke('desk:capture', body, kind, groupId),
   update: (id, patch) => ipcRenderer.invoke('desk:update', id, patch),
   remove: id => ipcRenderer.invoke('desk:remove', id),
   copy: id => ipcRenderer.invoke('desk:copy', id),

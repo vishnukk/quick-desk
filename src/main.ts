@@ -155,7 +155,14 @@ function registerHandlers(): void {
     rememberSize()
   })
   ipcMain.handle('desk:list', () => store.list())
-  ipcMain.handle('desk:capture', (_event, body: string, kind?: Kind) => store.capture(body, kind))
+  ipcMain.handle('desk:groups', () => store.listGroups())
+  ipcMain.handle('desk:createGroup', (_event, name: string) => store.createGroup(name))
+  ipcMain.handle('desk:removeGroup', (_event, id: string) => {
+    for (const taskId of store.removeGroup(id)) closeNotification(taskId)
+  })
+  ipcMain.handle('desk:capture', (_event, body: string, kind?: Kind, groupId?: string | null) =>
+    store.capture(body, kind, groupId))
+
   ipcMain.handle('desk:update', (_event, id: string, patch: EntryPatch) => {
     const entry = store.update(id, patch)
     if (patch.completed || patch.reminderAt !== undefined) closeNotification(id)

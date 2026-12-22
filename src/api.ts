@@ -1,4 +1,4 @@
-import type { Entry, EntryPatch, Kind } from './store'
+import type { Entry, EntryPatch, Kind, TaskGroup } from './store'
 import type { ResizeEdge } from './panel-resize'
 
 export interface Settings {
@@ -10,7 +10,10 @@ export interface Settings {
 
 export interface DeskApi {
   list(): Promise<Entry[]>
-  capture(body: string, kind?: Kind): Promise<Entry>
+  listGroups(): Promise<TaskGroup[]>
+  createGroup(name: string): Promise<TaskGroup>
+  removeGroup(id: string): Promise<void>
+  capture(body: string, kind?: Kind, groupId?: string | null): Promise<Entry>
   update(id: string, patch: EntryPatch): Promise<Entry>
   remove(id: string): Promise<void>
   copy(id: string): Promise<void>
